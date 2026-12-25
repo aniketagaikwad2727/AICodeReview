@@ -1,19 +1,27 @@
+
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { prisma } from "./db"; // your prisma client instance
-import{nextCookies} from "better-auth/next-js"
+import { nextCookies } from "better-auth/next-js";
+import { prisma } from "./db";
 
 export const auth = betterAuth({
-    database: prismaAdapter(prisma, {
-        provider: "postgresql", // or "mysql", "sqlite", ...etc
-    }),
+  database: prismaAdapter(prisma, {
+    provider: "postgresql",
+  }),
 
-    socialProviders: { 
-    github: { 
-      clientId: process.env.GITHUB_CLIENT_ID as string, 
-      clientSecret: process.env.GITHUB_CLIENT_SECRET as string, 
-    }, 
+  socialProviders: {
+    github: {
+      clientId: process.env.GITHUB_CLIENT_ID as string,
+      clientSecret: process.env.GITHUB_CLIENT_SECRET as string,
+
+      mapProfileToUser: async (profile) => {
+        return {
+          email: profile.email ?? `${profile.id}@example.com`,
+          name: profile.name ?? profile.login,
+        };
+      },
     },
+  },
 
- plugins: [nextCookies()] // make sure this is the last plugin in the array
+  plugins: [nextCookies()],
 });
