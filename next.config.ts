@@ -1,8 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  allowedDevOrigins: ['edge-bankbook-coastal.ngrok-free.dev'],
+  allowedDevOrigins: [
+    "choosy-depose-poncho.ngrok-free.dev",
+  ],
+
+  turbopack: {
+    root: process.cwd(),
+  },
 };
 
 export default nextConfig;

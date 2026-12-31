@@ -26,9 +26,13 @@ export async function signInWithGithub(formData: FormData) {
 }
 
 export async function getServerSession() {
-  return auth.api.getSession({
+  const session = await auth.api.getSession({
     headers: await headers(),
   });
+
+  console.log("AUTH SESSION:", session);
+
+  return session;
 }
 
 export async function requireAuth(redirectTo = SIGN_IN_PATH) {

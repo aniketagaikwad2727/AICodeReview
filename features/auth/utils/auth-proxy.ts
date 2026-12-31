@@ -22,6 +22,11 @@ function getPostAuthRedirectPath(request: NextRequest): string {
 export async function handleAuthProxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // Allow API routes to reach their handlers.
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.next();
+  }
+
   if (pathname === "/") {
     return NextResponse.next();
   }

@@ -1,6 +1,6 @@
 
 import { getGithubApp } from "@/features/github/utils/github-app";
-
+import type { Endpoints } from "@octokit/types";
 
 export type GithubRepo = {
     /** GitHub's numeric repo id, stored as a string for consistency with other ids. */
@@ -40,16 +40,10 @@ export type InstallationReposPage = {
 };
 
 /** Normalizes a raw GitHub API repo object into our app's `GithubRepo` shape. */
-function mapRepo(repo: {
-    id: number;
-    name: string;
-    full_name: string;
-    private?: boolean;
-    default_branch?: string;
-    updated_at?: string | null;
-    language?: string | null;
-    stargazers_count?: number | null;
-}): GithubRepo {
+type GitHubApiRepo =
+    Endpoints["GET /installation/repositories"]["response"]["data"]["repositories"][number];
+
+function mapRepo(repo: GitHubApiRepo): GithubRepo {
     return {
         id: String(repo.id),
         name: repo.name,
@@ -61,7 +55,6 @@ function mapRepo(repo: {
         stars: repo.stargazers_count ?? 0,
     };
 }
-
 const REPOS_PER_PAGE = 100;
 
 
