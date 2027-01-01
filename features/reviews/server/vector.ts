@@ -1,46 +1,52 @@
+
 import type { CodeChunk } from "@/features/reviews/types/review";
 import { getPineconeIndex } from "@/features/pinecone/client";
 
 const CONTEXT_RESULTS = 10;
 
 export function buildPrNamespace(repoFullName: string, prNumber: number) {
-    return `${repoFullName.replace("/", "--")}--pr-${prNumber}`;
+  return `${repoFullName.replace("/", "--")}--pr-${prNumber}`;
 }
 
 export async function saveChunksToPinecone(
-    namespace: string,
-    chunks: CodeChunk[]
+  namespace: string,
+  chunks: CodeChunk[]
 ) {
-    const index = getPineconeIndex();
+  if (chunks.length === 0) return;
 
-    const records = chunks.map((chunk) => ({
-        id: chunk.id,
-        text: chunk.text,
-        filePath: chunk.filePath,
-    }));
+  const index = getPineconeIndex().namespace(namespace);
 
-    // namespace() scopes vectors so this PR never mixes with repo-wide sync data
-    await index.namespace(namespace).upsertRecords({ records });
+  const documents = chunks.map((chunk) => ({
+    _id: chunk.id,
+    chunk_text: chunk.text,
+    filePath: chunk.filePath,
+  }));
+
+  await index.documents.upsert({ documents });
 }
 
+export async function searchPrContext(
+  namespace: string,
+  query: string
+) {
+  const index = getPineconeIndex().namespace(namespace);
 
-export async function searchPrContext(namespace: string, query: string) {
-    const index = getPineconeIndex();
+  const response = await index.documents.search({
+    scoreBy: [
+      {
+        type: "embed",
+        field: "chunk_text",
+        query,
+      },
+    ],
+    topK: CONTEXT_RESULTS,
+    includeFields: ["chunk_text", "filePath"],
+  });
 
-    const response = await index.namespace(namespace).searchRecords({
-        query: { topK: CONTEXT_RESULTS, inputs: { text: query } },
-    });
-
-    const snippets: string[] = [];
-
-    for (const hit of response.result.hits) {
-        const fields = hit.fields as { text?: string; filePath?: string };
-        if (!fields.text) {
-            continue;
-        }
-
-        snippets.push(`File: ${fields.filePath}\n${fields.text}`);
-    }
-
-    return snippets;
+  return response.matches
+    .filter((hit) => typeof hit.chunk_text === "string")
+    .map(
+      (hit) =>
+        `File: ${hit.filePath ?? "Unknown"}\n${hit.chunk_text}`
+    );
 }
