@@ -6,6 +6,7 @@ import {
   SidebarProvider,
 } from "@/components/ui/sidebar";
 import { UserMenuUser } from "@/features/auth/components/user-menu";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 
 type DashboardShellProps = {
   children: React.ReactNode;
@@ -22,7 +23,13 @@ export function DashboardShell({
     <TooltipProvider>
       <SidebarProvider>
         <DashboardSidebar user={user} plan={plan} />
-        <SidebarInset className="min-h-svh">{children}</SidebarInset>
+        <SidebarInset className="min-h-svh">
+          <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-background px-4 py-3 md:hidden">
+            <SidebarTrigger />
+            <span className="font-semibold">CodeAIReview</span>
+          </header>
+          {children}
+        </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>
   );
